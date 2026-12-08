@@ -1,0 +1,148 @@
+/* ===== Accessibility layer (loaded last). Scoped to html classes set in template.html, so "Standard + switches off" is V41.
+   ADR: override design tokens, then neutralise decoration, then patch the literal colours that bypass tokens.
+   Alternative: a second full stylesheet (rejected: drifts from the app). ===== */
+html:root[data-contrast=hcd]{
+  --bg:#121214;--surface:#1A1A1D;--surface2:#232327;--surface3:#35353B;--line:#7C7C86;--line-strong:#A3A3AD;
+  --ink:#ECEAE3;--ink2:#ECEAE3;--muted:#D6D3CA;--faint:#C4C1B8;--accent:#A8D1FF;--accent-hover:#C6E0FF;--accent-weak:#1E2A3C;--accent-ring:#A8D1FF;--on-accent:#0B1220;
+  --accent2:#7FE3F5;--pop:#FFB3D9;--ok:#86E8B0;--ok-bg:#12281D;--warn:#FFD470;--warn-bg:#2C2410;--crit:#FFB0A8;--crit-bg:#331A1A;--crit-text:#FFB0A8;--std:#8BE9FD;
+  --c50:#FFD470;--c50-bg:#2C2410;--c51:#79EBD8;--c51-bg:#102926;--c21:#FFBBDD;--c21-bg:#301A27;
+  --ms-bg:#1A1A1D;--ms-edge:#7C7C86;--grad:linear-gradient(#A8D1FF,#A8D1FF);--grad-soft:linear-gradient(#1A1A1D,#1A1A1D);color-scheme:dark}
+/* Yellow on black, tuned to astigmatism display guidance (Lia, 12/7): not maximum contrast (warm yellow on near-black, ~12:1
+   instead of 17:1 pure yellow on pure black, which halates), warm accents instead of pure white, medium weight text. */
+html:root[data-contrast=hcy]{
+  --bg:#12110D;--surface:#12110D;--surface2:#1C1A14;--surface3:#2C2920;--line:#A8963F;--line-strong:#F2D55C;
+  --ink:#F2D55C;--ink2:#F2D55C;--muted:#EDDC94;--faint:#E8DFB0;--accent:#F4EFE2;--accent-hover:#FFFFFF;--accent-weak:#2A2614;--accent-ring:#F4EFE2;--on-accent:#12110D;
+  --accent2:#8EE6EE;--pop:#F5B8DA;--ok:#8FE8A8;--ok-bg:#132A19;--warn:#F5B866;--warn-bg:#2E200C;--crit:#F5A596;--crit-bg:#33150F;--crit-text:#F5A596;--std:#8EE6EE;
+  --c50:#F2D55C;--c50-bg:#2A2614;--c51:#8EE6EE;--c51-bg:#0F2729;--c21:#F5B8DA;--c21-bg:#2E1422;
+  --ms-bg:#12110D;--ms-edge:#F2D55C;--grad:linear-gradient(#F4EFE2,#F4EFE2);--grad-soft:linear-gradient(#12110D,#12110D);color-scheme:dark}
+html[data-contrast=hcy] body{font-weight:500}
+html[data-contrast=hcy] body :is(p,li,td,.stem,.opt,.ro-opt,.rorat,small){font-weight:500}
+/* yellow on black: panels that are hard-coded dark grey in the other modes use the warm near-black with yellow text */
+html.a11y-hc[data-contrast=hcy] body .callcard{background:var(--bg)!important;border-color:var(--line-strong)!important}
+html.a11y-hc[data-contrast=hcy] body .callcard :is(.call-shift,.call-hint,.call-q,.call-kind,.call-unit,.call-from,.call-msg,.call-live),html.a11y-hc[data-contrast=hcy] body .callcard .copt,html.a11y-hc[data-contrast=hcy] body .bs-bt :is(.bs-flags,.bs-flags b){color:var(--ink)!important}
+html.a11y-hc[data-contrast=hcy] body .callcard .copt{background:var(--surface2)!important;border:2px solid var(--line-strong)!important}
+html:root[data-contrast=hcl]{
+  --bg:#F3F1E9;--surface:#FAF8F1;--surface2:#EDEADF;--surface3:#DDD9CB;--line:#68665E;--line-strong:#4A4943;
+  --ink:#111111;--ink2:#161616;--muted:#2B2B28;--faint:#3A3935;--accent:#0A357F;--accent-hover:#07265C;--accent-weak:#DCE5F6;--accent-ring:#0A357F;--on-accent:#FFFFFF;
+  --accent2:#07404F;--pop:#7A0C45;--ok:#044029;--ok-bg:#DDEFE2;--warn:#552B00;--warn-bg:#F6E8C8;--crit:#7F0E0E;--crit-bg:#F7DEDA;--crit-text:#7F0E0E;--std:#07404F;
+  --c50:#552B00;--c50-bg:#F6E8C8;--c51:#06403B;--c51-bg:#D8ECE7;--c21:#7A0C45;--c21-bg:#F5DDE8;
+  --ms-bg:#FAF8F1;--ms-edge:#68665E;--grad:linear-gradient(#0A357F,#0A357F);--grad-soft:linear-gradient(#FAF8F1,#FAF8F1);color-scheme:light}
+
+/* ---- Reduce glare (also always on in high contrast) ---- */
+html:is(.a11y-glare,.a11y-hc) *,html:is(.a11y-glare,.a11y-hc) *::before,html:is(.a11y-glare,.a11y-hc) *::after{
+  text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:is(.a11y-glare,.a11y-hc) body *:not(.cell,.run-stage){box-shadow:none!important}
+
+/* ---- Easier reading ---- */
+html.a11y-read body{font-weight:500;line-height:1.75;letter-spacing:.025em;word-spacing:.08em}
+html.a11y-read :is(p,li,td,th,dd,small,.stem,.opt,.ro-opt,.rorat,.rl,.hint){line-height:1.75!important;letter-spacing:.025em}
+html.a11y-read :is(p,li,td,.stem,.opt,.ro-opt,.rorat){font-weight:500}
+html.a11y-read .stem{font-weight:600}
+html.a11y-read a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+html:is(.a11y-read,.a11y-hc) body :focus-visible{outline:3px solid var(--accent)!important;outline-offset:2px!important}
+html.a11y-read body :focus-visible{outline-width:5px!important}
+
+/* ---- Top-bar button and settings section ---- */
+.a11ybtn{font-weight:800;font-size:calc(16px*var(--ts,1));min-width:44px;justify-content:center;border-width:2px}
+.st-a11y{grid-column:1/-1;border-width:2px}
+.st-a11y .st-seg{flex-wrap:wrap}
+.st-a11y .st-seg button{white-space:normal;min-height:44px}
+html[data-ts="130"] .st-grid,html[data-ts="150"] .st-grid{grid-template-columns:minmax(0,1fr)}
+
+/* ---- Large high-contrast pointer (mouse/trackpad) ---- */
+@media (pointer:fine){
+  html.a11y-ptr,html.a11y-ptr *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M5 3v36l9-8 6 14 8-4-6-13h13z' fill='%23FFE100' stroke='%23000' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M5 3v36l9-8 6 14 8-4-6-13h13z' fill='none' stroke='%23fff' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3,auto!important}
+  html.a11y-ptr :is(a[href],button,select,summary,label,[role=button],[role=switch],[onclick],button *,a[href] *,[onclick] *){cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Ccircle cx='18' cy='18' r='15' fill='none' stroke='%23000' stroke-width='5'/%3E%3Ccircle cx='18' cy='18' r='15' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3Cpath d='M18 18v26l7-6 5 9 7-3-5-9h10z' fill='%23FFE100' stroke='%23000' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E") 18 18,pointer!important}
+  html.a11y-ptr :is(input:not([type=checkbox],[type=radio],[type=range],[type=button]),textarea){cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='40' viewBox='0 0 32 40'%3E%3Cpath d='M8 4h16M8 36h16M16 4v32' fill='none' stroke='%23000' stroke-width='8'/%3E%3Cpath d='M8 4h16M8 36h16M16 4v32' fill='none' stroke='%23FFE100' stroke-width='4'/%3E%3C/svg%3E") 16 20,text!important}
+}
+
+/* ---- Decoration off (reduce glare and high contrast): gradient text, background bubbles ---- */
+html:is(.a11y-glare,.a11y-hc) :is(.dr-big,.bk-kick){background:none!important;color:var(--ink)!important;-webkit-text-fill-color:currentColor!important}
+/* decorative layers (incl. the Home bubble tubes) follow the Reduce glare switch only, so turning it off brings them back */
+html.a11y-glare :is(.mission .bubbles,.blob,.lava,.wy-field,.wy-orb,.bk-aura,.run-flashfx){display:none!important}
+html:is(.a11y-glare,.a11y-hc) .b-ways .way i::before,html:is(.a11y-glare,.a11y-hc) .b-ways .way i::after{display:none!important}
+
+/* ---- High contrast: no background images, then restore the few that carry meaning ---- */
+html.a11y-hc body *:not(select,.sk-sw,canvas),html.a11y-hc body *::before,html.a11y-hc body *::after{background-image:none!important}
+html.a11y-hc select{background-image:none!important;appearance:auto!important;-webkit-appearance:menulist!important;padding-right:8px!important}
+html.a11y-hc :is(.progressbar i,.xpbar em,.sp-bar i,.bs-prog i,.dr-bar i,.dr-tbar i,.xh-bar i,.ix-meter em,.cg-bar i,.simbar i){background-color:var(--accent)!important}
+
+/* literal colours that bypass tokens: solid-colour chips and buttons become outlined chips */
+html.a11y-hc body :is(.crl,.tri-kind,.gh,th.kh,.rf-o.no,.bs-bt button,.bs-chip,.bs-act-b,.bl-num,.bl-sp span,.xm-intro .btn.primary,.xm-intro .btn.primary span,.run-go,#runstartbtn,.ro-opt em,.rl em){
+  background-color:var(--surface2)!important;color:var(--ink)!important;border:2px solid var(--line-strong)!important}
+html.a11y-hc body :is(header>b,.gt small,.xh-n b,.xh-sc,.rf-score,.xppop,.call-kind,td.flagH,td.flagL,.bs-flags,.bs-flags b){color:var(--ink)!important;opacity:1}
+html.a11y-hc body td.flagH,html.a11y-hc body td.flagL{font-weight:800;text-decoration:underline}
+/* dark monitor panels stay dark in both modes: light labels */
+html.a11y-hc body :is(.bmon-bar,.bm-who,.bm-vit,.bs-mh,.v) :is(span,small){color:#ECEAE3!important}
+html.a11y-hc body :is(.bm-vit .v.al,.bm-vit .v.al b,.v.bp b,.v.sp b,.v.hr b){color:#FFD470!important}
+html.a11y-hc body .bmon-lab{color:var(--crit)!important}
+html.a11y-hc body .run-vol input{background:var(--surface)!important;color:var(--ink)!important}
+/* SVG labels */
+html.a11y-hc #wheel text{fill:var(--on-accent)!important}
+html.a11y-hc g.simpin circle{fill:var(--accent)!important}
+html.a11y-hc g.simpin text{fill:var(--on-accent)!important}
+html.a11y-hc text.bsim-pct{fill:#fff!important;stroke:#000;stroke-width:4px;paint-order:stroke}
+/* dimmed (off) settings rows stay readable */
+html.a11y-hc .st-row.st-off{opacity:1}
+html.a11y-hc .st-row.st-off .st-ctl{border-left:3px dashed var(--line);padding-left:8px}
+/* control edges and selected state */
+html.a11y-hc body :is(.btn,.opt,.cell,.hlx,.chip,.ro-opt,.rl,input:not(#sq),select,textarea,.st-sw,.st-seg button){border:2px solid var(--line-strong)!important}
+html.a11y-hc .st-sw[aria-checked=false] .st-knob{background:var(--ink)}
+html.a11y-hc .st-sw[aria-checked=true] .st-knob{background:var(--on-accent)}
+html.a11y-hc body :is(.st-seg button,.chip,.ctabs button)[aria-checked=true],html.a11y-hc body :is(.chip[aria-pressed=true],.ctabs button[aria-selected=true],.xt.on,nav button[aria-current=page]){
+  background:var(--accent)!important;color:var(--on-accent)!important}
+html.a11y-hc body :is(.chip[aria-pressed=true],nav button[aria-current=page]) *{color:var(--on-accent)!important}
+html.a11y-hc mark,html.a11y-hc .hlx.on{background:#FFE100!important;color:#000!important}
+
+/* ---- Answer states never rely on colour alone ---- */
+html:is(.a11y-hc,.a11y-read) .opt.on>span:last-child::after{content:" \2713 Selected";font-weight:800;white-space:nowrap;font-size:.85em}
+html:is(.a11y-hc,.a11y-read) .graded .opt.on>span:last-child::after{content:" \2713 Your answer"}
+html:is(.a11y-hc,.a11y-read) .cell.on::after{content:"\2713";display:block;font:900 14px/1 sans-serif;color:var(--on-accent)}
+html:is(.a11y-hc,.a11y-read) .hlx.on::before{content:"\2713 ";font-weight:900}
+html:is(.a11y-hc,.a11y-read) .ro-opt.sel::after{content:"\2713 Selected";font-weight:800;margin-left:auto;white-space:nowrap}
+html:is(.a11y-hc,.a11y-read) .badge.bc::before,html:is(.a11y-hc,.a11y-read) :is(.dr-opt,.sim-opt,.rf-o,.ix-chc.pick).ok::after{content:"\2713 ";font-weight:900}
+html:is(.a11y-hc,.a11y-read) .badge.bi::before{content:"\2717 ";font-weight:900}
+html:is(.a11y-hc,.a11y-read) :is(.dr-opt,.sim-opt,.rf-o).no::after,html:is(.a11y-hc,.a11y-read) .ix-chc.pick.bad::after{content:"\2717 ";font-weight:900}
+html:is(.a11y-hc,.a11y-read) :is(.sim-chip,.sim-slot,.tri-act,.tri-row,.tri-pt,.bs-act-b,.bs-sbo,.dr-chip).ok::before,html:is(.a11y-hc,.a11y-read) :is(.tri-act,.tri-row,.tri-pt).right::before,html:is(.a11y-hc,.a11y-read) .ix-z.ok::before,html:is(.a11y-hc,.a11y-read) .ix-card.ok::before{content:"\2713 ";font-weight:900}
+html:is(.a11y-hc,.a11y-read) :is(.sim-chip,.sim-slot,.bs-act-b,.bs-sbo,.dr-chip).no::before,html:is(.a11y-hc,.a11y-read) :is(.tri-act,.tri-row,.tri-pt).wrong::before,html:is(.a11y-hc,.a11y-read) .ix-z.bad::before,html:is(.a11y-hc,.a11y-read) .ix-card.bad::before,html:is(.a11y-hc,.a11y-read) .ix-mi.wrong::before{content:"\2717 ";font-weight:900}
+html.a11y-hc body .btn.primary{background:var(--accent)!important;color:var(--on-accent)!important}
+html.a11y-hc body .btn.primary *{color:var(--on-accent)!important}
+html.a11y-hc body .xppop{opacity:1!important}
+html.a11y-hc body :is(.gl-az button,.ix-grip,.copt,.bs-pb,.run-fs,.run-ab,.run-pz,.bs-act-b){border:2px solid var(--line-strong)!important}
+html.a11y-hc body :is(.run-fs,.run-ab,.run-pz){background:#1A1A1D!important;color:#ECEAE3!important;border-color:#A3A3AD!important}
+html.a11y-hc body :is(.bs-bt button,.bs-act-b,.bs-flags){opacity:1!important}
+html.a11y-hc body :is(.bs-act-b,.bs-bt button):disabled{border-style:dashed!important}
+html.a11y-hc input:is([type=checkbox],[type=radio]){accent-color:var(--accent);width:18px;height:18px;outline:1px solid var(--line-strong)}
+html:is(.a11y-hc,[data-ts="115"],[data-ts="130"],[data-ts="150"]) .run-th{min-width:0;overflow-wrap:anywhere}
+html[data-ts="130"] .run-th,html[data-ts="150"] .run-th,html:is(.a11y-hc,[data-ts="115"],[data-ts="130"],[data-ts="150"]) .run-th small{white-space:normal}
+
+/* cards that were only a gradient: give them a solid surface and ink text */
+html.a11y-hc body :is(button.qt,button.mk-card,.dr-bm,.dr-burnmath,.fc-b,.bs-scn,button.way>i){background-color:var(--surface2)!important;color:var(--ink)!important;border:2px solid var(--line-strong)!important}
+html.a11y-hc body button:is(.qt,.mk-card) *,html.a11y-hc body :is(.fc-b,.bs-scn,.dr-bm-t,.dr-bm-st) *{color:var(--ink)!important}
+html.a11y-hc body :has(>.dr-bm-t){background-color:var(--surface2)!important;border:2px solid var(--line-strong)!important}
+/* panels that stay dark in both high-contrast modes */
+html.a11y-hc body .callcard{background:#14161F!important;border:2px solid #A3A3AD!important}
+html.a11y-hc body .callcard :is(.call-shift,.call-hint,.call-q,.call-kind,.call-unit,.call-from,.call-msg,.call-live){color:#ECEAE3!important;opacity:1}
+html.a11y-hc body .callcard .copt{background:#232327!important;color:#ECEAE3!important}
+html.a11y-hc body .bs-bt :is(.bs-flags,.bs-flags b){color:#ECEAE3!important}
+html.a11y-hc[data-contrast=hcl] body .bs-bt{background:#14161F!important}
+html.a11y-hc[data-contrast=hcl] text.bsim-pct{fill:#000!important;stroke:#fff}
+html.a11y-hc body #brkcount{color:var(--ink)!important}
+html.a11y-hc body :is(.xm-tabs button[aria-selected=true],.xm-badge,.xm-go){background:var(--accent)!important;color:var(--on-accent)!important}
+html.a11y-hc body :is(.xm-tabs button[aria-selected=true] *,.xm-go *){color:var(--on-accent)!important}
+html.a11y-hc body .xm-tabs button i{background:var(--surface2)!important;color:var(--ink)!important}
+html.a11y-hc body .ngn-steps span.on i,html.a11y-hc body span.on>i{background:var(--accent)!important;color:var(--on-accent)!important}
+
+/* no clipping at large text */
+html:is(.a11y-hc,[data-ts="115"],[data-ts="130"],[data-ts="150"]) .run-th>*{max-width:100%;min-width:0;overflow-wrap:anywhere}
+html:is(.a11y-hc,[data-ts="115"],[data-ts="130"],[data-ts="150"]) .run-th{grid-template-columns:minmax(0,1fr)}
+html:is([data-ts="115"],[data-ts="130"],[data-ts="150"]) :is(button.way,.fc-card,.opt){overflow-wrap:anywhere;min-width:0}
+html:is([data-ts="130"],[data-ts="150"]) .bs-pb{min-width:56px}
+html:is([data-ts="115"],[data-ts="130"],[data-ts="150"]) :has(>.crtab-b){flex-wrap:wrap}
+@media (max-width:760px){html:is([data-ts="115"],[data-ts="130"],[data-ts="150"]) main table{display:block;max-width:100%;min-width:0!important;overflow-x:auto}}
+html:is([data-ts="115"],[data-ts="130"],[data-ts="150"]) main :is(span.s,b.std){white-space:normal!important;overflow-wrap:anywhere}
+/* wheel numbers sit on alternating light and dark slices: white with a black outline reads on both */
+html.a11y-hc #wheel text{fill:#fff!important;stroke:#000;stroke-width:4px;paint-order:stroke}
+html.a11y-hc body :is(.bs-bt,.bs-chips,.bs-bot,.bs-dock){opacity:1!important}
+/* long slash-joined clinical terms must wrap at large text */
+html:is([data-ts="115"],[data-ts="130"],[data-ts="150"]) main :is(p,li,small,summary,h2,h3,h4){overflow-wrap:anywhere}

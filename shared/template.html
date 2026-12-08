@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Pharm Study Lab</title>
+<meta name="claude:search" content="A shared pharmacology study lab. People with edit access add chapters and lecture files, generate chapter mock exams with a rationale for every answer, and review a common question bank. Also a quiz or practice-test builder.">
+<style>/*CSS*/
+.shell.solo{grid-template-columns:1fr}.tools select,.frow input,.frow select,#main textarea{font:inherit;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:inherit;max-width:100%}
+.frow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}.frow .grow{flex:1;min-width:180px}#main textarea{width:100%;box-sizing:border-box;margin:6px 0}
+#main .card{margin-bottom:16px}.chlist{display:flex;flex-wrap:wrap;gap:8px}.note{border:2px solid var(--line)}#main button:disabled{opacity:.5;cursor:default}details summary{cursor:pointer}
+header.top .tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs [aria-current=page]{outline:3px solid currentColor;outline-offset:-3px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:12px;z-index:99;max-width:90vw}#toast[hidden]{display:none}
+.wrap{overflow-wrap:anywhere}</style><style id=chcss></style>
+/*BOOT*/
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head><body>
+<div class=app>
+<header class=top><div class=brand><b>Pharm Study Lab</b><span>Shared chapter mocks</span></div>
+<nav class=tabs aria-label="Sections"><button class=btn data-v=mock onclick="location.hash='mock'">Mocks</button><button class=btn data-v=build onclick="location.hash='build'">Build</button><button class=btn data-v=bank onclick="location.hash='bank'">Question bank</button></nav>
+<div class=tools><select id=contrast aria-label="Contrast" onchange="A11Y.set('contrast',this.value)"><option value=std>Standard</option><option value=hcl>High contrast light</option><option value=hcd>High contrast dark</option><option value=hcy>Yellow on black</option></select>
+<select id=tsize aria-label="Text size" onchange="A11Y.set('text',+this.value)"><option value=100>100%</option><option value=115>115%</option><option value=130>130%</option><option value=150>150%</option></select></div></header>
+<div class="shell solo"><main id=main></main></div></div><div id=toast role=status hidden></div>
+<script>
+/*APP*/
+boot();
+</script></body></html>

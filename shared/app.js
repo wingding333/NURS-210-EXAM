@@ -3,6 +3,13 @@ let DB=null,SAMPLE=null,USER=null,CANWRITE=true,READY={chapters:false,sources:fa
 let SOURCES=[],RAW=[],NAMES={},GEN=null,LOG=[];
 const COLORS=['#0F766E','#7C3AED','#B45309','#1D4ED8','#BE185D','#15803D','#B91C1C','#0369A1'];
 const GUIDE='guide';
+/* Prebuilt questions ship as bank.json beside the page; the db holds what people add or hide. */
+let BANKQ=[],BANKCHS=[],DBQ=[],DBCHS=[],HIDDEN=new Set();
+const TOPICCH={};[[52,1,4],[61,5,9],[60,10,13],[59,14,18],[58,19,25],[57,26,28],[56,29,31],[55,32,35],[54,36,37],[53,38,41]].forEach(([c,a,b])=>{for(let i=a;i<=b;i++)TOPICCH['b'+i]=String(c)});
+function merge(){const ch=new Map(BANKCHS.map(c=>[c.id,c]));DBCHS.forEach(c=>ch.set(c.id,c));setChapters([...ch.values()]);
+  RAW=BANKQ.concat(DBQ).filter(r=>!HIDDEN.has(r.id));rebuild();refresh()}
+async function loadBank(){try{const b=await (await fetch('bank.json',{cache:'no-store'})).json();BANKCHS=b.chapters;
+  BANKQ=b.questions.filter(validQ).map(q=>({id:q.id,mk:q.mk,by:null,checked:true,at:0,file:true,q}));merge()}catch(e){alertBox('The prebuilt question file did not load. Reload the page.')}}
 
 /* Everything from the db or from Claude is untrusted: escape every string before the question engine builds HTML from it. */
 const deepEsc=v=>typeof v==='string'?esc(v):Array.isArray(v)?v.map(deepEsc):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,deepEsc(x)])):v;
@@ -26,8 +33,8 @@ function isDup(q){const a=words(q.stem+' '+(q.fx||''));return RAW.some(r=>{const
 function rebuild(){
   if(curView()==='mockrun'&&MKS)return; /* a collaborator's edit never changes an exam in progress */
   MKX.length=0;
-  RAW.forEach(r=>{if(!CH[r.mk])return;const q=deepEsc(r.q);if(q.fmt==='num'){q.steps='<p>'+q.steps+'</p>'}
-    delete q.ex;q.stem='<p>'+q.stem+'</p>';q.id=r.id;q.mk=r.mk;q.tp='t'+r.mk;MKX.push(q)})}
+  RAW.forEach(r=>{const home=r.mk==='all'?TOPICCH[r.q.tp]:r.mk;if(!CH[home])return;const q=deepEsc(r.q);if(q.fmt==='num'){q.steps='<p>'+q.steps+'</p>'}
+    delete q.ex;q.stem='<p>'+q.stem+'</p>';q.id=r.id;q.mk=r.mk;q.tp='t'+home;MKX.push(q)})}
 function setChapters(list){
   list.sort((a,b)=>(parseFloat(a.id)||0)-(parseFloat(b.id)||0));
   CH_ORDER.length=0;G.length=0;Object.keys(CH).forEach(k=>delete CH[k]);
@@ -41,6 +48,7 @@ function refresh(){clearTimeout(painting);painting=setTimeout(()=>{if(curView()=
   const y=$('#main').scrollTop;route();$('#main').scrollTop=y},250)}
 
 async function connect(){
+  loadBank();
   const use=window.claude&&window.claude.use?n=>window.claude.use(n):async()=>null;
   use('sample').then(s=>{SAMPLE=s;refresh()});
   USER=await use('user');
@@ -49,12 +57,15 @@ async function connect(){
   if(USER){const w=await USER.can('data.write');CANWRITE=w!==false}
   const fail=e=>{DBMSG='Shared bank error: '+(e.code||'unavailable')+'. Reload the page.';refresh()};
   setTimeout(()=>{if(!READY.questions){DBMSG='The shared bank has not answered yet.';refresh()}},10000);
-  DB.collection('chapters').onSnapshot(s=>{READY.chapters=true;setChapters(s.docs.map(d=>({id:d.id,name:String(d.data().name||'')})).filter(c=>/^\d{1,3}$/.test(c.id)));rebuild();refresh()},fail);
+  DB.collection('hidden').onSnapshot(s=>{HIDDEN=new Set(s.docs.map(d=>d.id));merge()},fail);
+  DB.collection('chapters').onSnapshot(s=>{READY.chapters=true;DBCHS=(s.docs.map(d=>({id:d.id,name:String(d.data().name||'')})).filter(c=>/^\d{1,3}$/.test(c.id)));merge()},fail);
   DB.collection('sources').onSnapshot(s=>{READY.sources=true;SOURCES=s.docs.map(d=>({id:d.id,...d.data()}));names(SOURCES);refresh()},fail);
-  DB.collection('questions').limit(1000).onSnapshot(s=>{READY.questions=true;RAW=[];s.docs.forEach(d=>{const x=d.data();let q;try{q=JSON.parse(x.j)}catch(e){return}if(validQ(q))RAW.push({id:d.id,mk:String(x.mk),by:x.by,checked:!!x.checked,at:x.at||0,q})});rebuild();names(RAW);refresh()},fail)}
+  DB.collection('questions').limit(1000).onSnapshot(s=>{READY.questions=true;DBQ=[];s.docs.forEach(d=>{const x=d.data();let q;try{q=JSON.parse(x.j)}catch(e){return}if(validQ(q))DBQ.push({id:d.id,mk:String(x.mk),by:x.by,checked:!!x.checked,at:x.at||0,q})});names(DBQ);merge()},fail)}
 async function names(list){if(!USER)return;const ids=[...new Set(list.map(x=>x.by).filter(Boolean))].filter(i=>!(i in NAMES));if(!ids.length)return;
   const p=await USER.profiles(ids);ids.forEach(i=>NAMES[i]=(p[i]&&p[i].name)||'Collaborator');refresh()}
-const who=id=>esc(NAMES[id]||'Collaborator');
+const who=id=>id?esc(NAMES[id]||'Collaborator'):'Prebuilt';
+const chLabel=m=>m==='all'?'Combined':'Ch '+esc(m);
+function delQ(id){const r=RAW.find(x=>x.id===id);if(!r)return;(r.file?DB.doc('hidden/'+id).set({at:Date.now()}):DB.doc('questions/'+id).delete()).catch(writeFail)}
 const myId=async()=>USER?await USER.id():null;
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -68,14 +79,14 @@ function twoTap(b,fn){if(b.dataset.ask){fn();return}b.dataset.ask=1;const t=b.te
 
 /* ---------- Mock home (overrides the single-author pool logic from the NURS 316 engine) ---------- */
 function balanced(n){const by=CH_ORDER.map(c=>shuffle(mkPool(c))),out=[];while(out.length<n&&by.some(a=>a.length))by.forEach(a=>{if(a.length&&out.length<n)out.push(a.pop())});return shuffle(out)}
-function mkBuild(quick,ch){return ch?shuffle(mkPool(ch)):balanced(quick?20:50)}
+function mkBuild(quick,ch){if(ch)return shuffle(mkPool(ch));return !quick&&mkPool('all').length>=50?shuffle(mkPool('all')):balanced(quick?20:50)}
 VIEWS.mock=()=>{rebuild();const hist=store.get('mockhist',[]).slice(-5).reverse(),pr=store.get('mkprog',null);
   const resume=pr&&Array.isArray(pr.list)&&pr.i>0&&pr.i<pr.list.length&&pr.list.every(id=>MKX.some(q=>q.id===id));
   const card=(n,t,s,on)=>`<button class=mk-card ${n?'':'disabled'} onclick="${on}"><b>${n}</b><span>${t}</span><small>${s}</small></button>`;
   return banner()+`<div class=sec-h><h2>Mock exams</h2><p>The rationale for every option shows right after each answer, then again in the end review.</p></div>
   ${resume?`<div class=card><h3>Exam in progress</h3><p class=small>Question ${pr.i+1} of ${pr.list.length}.</p><div class=qbtns><button class="btn primary" onclick="mkResume()">Resume</button><button class=btn onclick="mkClear();route()">Discard</button></div></div>`:''}
-  ${CH_ORDER.length?`<div class=mk-pick>${CH_ORDER.map(c=>card(mkPool(c).length,CH[c].name,mkPool(c).length?'Chapter mock':'No questions yet: use Build',`mkStart(false,'${c}')`)).join('')}</div>
-  <div class=mk-pick>${card(Math.min(50,MKX.length),'Combined mock','Balanced across chapters','mkStart(false)')}${card(Math.min(20,MKX.length),'Quick 20','Drawn fresh each time','mkStart(true)')}</div>`
+  ${CH_ORDER.length?`<div class=mk-pick>${CH_ORDER.map(c=>card(mkPool(c).length,CH[c].name,mkPool(c).length?'Chapter mock':'Not added yet',`mkStart(false,'${c}')`)).join('')}</div>
+  <div class=mk-pick>${card(mkPool('all').length>=50?mkPool('all').length:Math.min(50,MKX.length),'Combined mock',mkPool('all').length>=50?'Full exam, every topic':'Balanced across chapters','mkStart(false)')}${card(Math.min(20,MKX.length),'Quick 20','Drawn fresh each time','mkStart(true)')}</div>`
   :`<div class=card><h3>No chapters yet</h3><p>Add chapters and sources first.</p><button class="btn primary" onclick="location.hash='build'">Open Build</button></div>`}
   ${hist.length?`<div class=card><h3>Your recent attempts</h3><div class=tablewrap><table class=t><tr><th>Date</th><th>Exam</th><th>Score</th></tr>${hist.map(a=>`<tr><td>${esc(a.d)}</td><td>${a.quick?'Quick 20':a.chm?'Ch '+esc(a.chm):'Combined'}</td><td><b>${a.p}%</b></td></tr>`).join('')}</table></div></div>`:''}`};
 
@@ -170,17 +181,17 @@ VIEWS.build=()=>{const opts=CH_ORDER.map(c=>`<option value="${c}">${CH[c].name}<
 let BANKCH='';
 VIEWS.bank=()=>{const list=RAW.filter(r=>!BANKCH||r.mk===BANKCH).sort((a,b)=>b.at-a.at);
   return banner()+`<div class=sec-h><h2>Question bank</h2><p>${RAW.length} questions. Open one to see the answer key; delete any that are wrong.</p></div>
-  <div class=frow><select aria-label="Filter by chapter" onchange="BANKCH=this.value;this.blur();route()"><option value="">All chapters</option>${CH_ORDER.map(c=>`<option value="${c}" ${BANKCH===c?'selected':''}>${CH[c].name}</option>`).join('')}</select></div>
+  <div class=frow><select aria-label="Filter by chapter" onchange="BANKCH=this.value;this.blur();route()"><option value="">All chapters</option>${CH_ORDER.map(c=>`<option value="${c}" ${BANKCH===c?'selected':''}>${CH[c].name}</option>`).join('')}<option value=all ${BANKCH==='all'?'selected':''}>Combined mock</option></select></div>
   ${list.map(r=>{const q=r.q,tu=q.o||(q.fmt==='bow'?[...q.c,...q.a,...q.m]:q.fmt==='cloze'?q.b.flat():null);
     const key=tu?tu.map(o=>`<li><b>${o[1]?'CORRECT':'INCORRECT'}</b> ${esc(o[0])}<br><span class=small>${esc(o[2])}</span></li>`).join(''):q.rows?q.rows.map(x=>`<li>${esc(x[0])}: <b>${esc(q.cols[x[1]])}</b><br><span class=small>${esc(x[2])}</span></li>`).join(''):`<li><b>${q.ans} ${esc(q.unit||'')}</b> ${esc(q.steps)}</li>`;
-    return `<details class=card><summary><span class="pill c${esc(r.mk)}">Ch ${esc(r.mk)}</span> ${esc(q.stem)}<br><span class=small>${fmtLabel(q.fmt)} · ${who(r.by)} · ${r.checked?'source-checked':'not checked'}</span></summary><ul>${key}</ul><p class=small>Source: ${esc(q.src||'')}</p><button class="btn small" ${CANWRITE?'':'disabled'} onclick="twoTap(this,()=>DB.doc('questions/${esc(r.id)}').delete().catch(writeFail))">Delete question</button></details>`}).join('')||'<div class=card>No questions yet.</div>'}
+    return `<details class=card><summary><span class="pill c${esc(r.mk)}">${chLabel(r.mk)}</span> ${esc(q.stem)}<br><span class=small>${fmtLabel(q.fmt)} · ${who(r.by)} · ${r.checked?'source-checked':'not checked'}</span></summary><ul>${key}</ul><p class=small>Source: ${esc(q.src||'')}</p><button class="btn small" ${CANWRITE?'':'disabled'} onclick="twoTap(this,()=>delQ('${esc(r.id)}'))">Delete question</button></details>`}).join('')||'<div class=card>No questions yet.</div>'}
   <div class=card><h3>Question pack</h3><p class=small>Moves questions by hand if an account cannot be given edit access: copy here, paste into the other copy of the lab.</p>
    <div class=qbtns><button class=btn onclick="copyPack()">Copy ${list.length} shown</button><button class=btn ${DB&&CANWRITE?'':'disabled'} onclick="importPack()">Import pasted pack</button></div><textarea id=pack rows=4 aria-label="Question pack"></textarea></div>`};
 function copyPack(){const t=JSON.stringify({chapters:CH_ORDER.map(c=>({id:c,name:G.find(g=>g.ch===c).title})),questions:RAW.filter(r=>!BANKCH||r.mk===BANKCH).map(r=>({mk:r.mk,q:r.q}))});
   $('#pack').value=t;$('#pack').select();navigator.clipboard.writeText(t).then(()=>alertBox('Copied.')).catch(()=>alertBox('Select the text and copy it.'))}
 async function importPack(){let p;try{p=JSON.parse($('#pack').value);if(!Array.isArray(p.questions))throw 0}catch(e){return alertBox('That is not a question pack.')}
   let n=0;try{const by=await myId();for(const c of p.chapters||[])if(/^\d{1,3}$/.test(c.id)&&!CH[c.id])await DB.doc('chapters/'+c.id).set({name:String(c.name).slice(0,80)});
-    for(const x of p.questions)if(/^\d{1,3}$/.test(x.mk)&&validQ(x.q)&&!isDup(x.q)){await DB.doc('questions/'+newId()).set({mk:x.mk,j:JSON.stringify(x.q),by,checked:false,at:Date.now()});n++}
+    for(const x of p.questions)if(/^(\d{1,3}|all)$/.test(x.mk)&&validQ(x.q)&&!isDup(x.q)){await DB.doc('questions/'+newId()).set({mk:x.mk,j:JSON.stringify(x.q),by,checked:false,at:Date.now()});n++}
     $('#pack').value='';document.activeElement.blur();alertBox(n+' questions imported.')}catch(e){writeFail(e)}}
 
 function boot(){$('#contrast').value=A11Y.get('contrast');$('#tsize').value=A11Y.get('text');route();connect()}
